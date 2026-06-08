@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://unix-timestamp-converter.pages.dev/sitemap.xml
+Sitemap: https://unix-timestamp-converter-bzu.pages.dev/sitemap.xml
