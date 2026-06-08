@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unix timestamp 변환기 | 초 밀리초 UTC KST 시간 변환</title>
+    <meta name="description" content="Unix timestamp를 날짜로 변환하고 날짜를 초/밀리초 timestamp로 계산합니다. UTC, 한국 시간(KST), 로컬 시간, ISO 문자열을 한 번에 확인하세요.">
+    <meta name="keywords" content="Unix timestamp 변환기, timestamp converter, epoch time, UTC 변환, KST 변환, 밀리초 timestamp, 초 timestamp">
+    <meta name="author" content="DevTool Hub">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://unix-timestamp-converter.pages.dev/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Unix timestamp 변환기">
+    <meta property="og:url" content="https://unix-timestamp-converter.pages.dev/">
+    <meta property="og:title" content="Unix timestamp 변환기">
+    <meta property="og:description" content="초/밀리초 Unix timestamp를 날짜로 변환하고 날짜를 timestamp로 계산합니다.">
+    <meta property="og:image" content="https://unix-timestamp-converter.pages.dev/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Unix timestamp 변환기">
+    <meta name="twitter:description" content="UTC, KST, 로컬 시간과 Unix timestamp를 빠르게 변환하세요.">
+    <meta name="twitter:image" content="https://unix-timestamp-converter.pages.dev/og-image.png">
+    <meta name="google-adsense-account" content="ca-pub-4832245126850620">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4832245126850620" crossorigin="anonymous"></script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Unix timestamp 변환기",
+      "url": "https://unix-timestamp-converter.pages.dev/",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any",
+      "inLanguage": "ko-KR",
+      "description": "Unix timestamp를 날짜로 변환하고 날짜를 초/밀리초 timestamp로 계산하는 무료 개발자 도구입니다.",
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"},
+      "featureList": ["Unix 초 timestamp 변환", "밀리초 timestamp 변환", "UTC 시간 확인", "KST 시간 확인", "현재 시간 timestamp 계산", "복사 기능"],
+      "publisher": {"@type": "Organization", "name": "DevTool Hub"}
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "Unix timestamp는 무엇인가요?", "acceptedAnswer": {"@type": "Answer", "text": "Unix timestamp는 1970년 1월 1일 00:00:00 UTC부터 흐른 시간을 숫자로 표현한 값입니다. 보통 초 또는 밀리초 단위를 사용합니다."}},
+        {"@type": "Question", "name": "초 timestamp와 밀리초 timestamp는 어떻게 구분하나요?", "acceptedAnswer": {"@type": "Answer", "text": "현재 기준 초 timestamp는 10자리 숫자에 가깝고, 밀리초 timestamp는 13자리 숫자에 가깝습니다. 이 도구는 입력 길이에 따라 자동으로 판별합니다."}}
+      ]
+    }
+    </script>
+    <style>
+        :root {
+            --bg: #f4f7fb;
+            --surface: #ffffff;
+            --surface-soft: #f8fafc;
+            --line: #d7e0ec;
+            --text: #111827;
+            --muted: #607083;
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --ok: #047857;
+            --warn: #b45309;
+            --danger: #be123c;
+            --shadow: 0 14px 34px rgba(15, 23, 42, .09);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Pretendard, sans-serif;
+        }
+        button, input { font: inherit; }
+        .app {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 28px 0 38px;
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .brand-mark {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            background: #111827;
+            color: #fff;
+            font-weight: 900;
+            font-size: 18px;
+        }
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            line-height: 1.2;
+            letter-spacing: 0;
+        }
+        .subtitle {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+        .panel, .seo-section {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+        .panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 52px;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--line);
+        }
+        .panel-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 900;
+        }
+        .panel-body { padding: 16px; }
+        .controls {
+            display: grid;
+            gap: 14px;
+        }
+        .control-group {
+            display: grid;
+            gap: 7px;
+        }
+        .control-label {
+            color: #334155;
+            font-size: 13px;
+            font-weight: 900;
+        }
+        input {
+            width: 100%;
+            min-width: 0;
+            height: 42px;
+            padding: 0 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--text);
+            outline: none;
+        }
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .15);
+        }
+        .action-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            border: 1px solid var(--primary);
+            border-radius: 8px;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 900;
+            cursor: pointer;
+        }
+        .action-btn:hover { background: var(--primary-dark); }
+        .action-btn.secondary {
+            color: #1f2937;
+            border-color: var(--line);
+            background: #fff;
+        }
+        .action-btn.secondary:hover {
+            color: var(--primary);
+            border-color: #bfdbfe;
+            background: #eff6ff;
+        }
+        .clock {
+            display: grid;
+            gap: 8px;
+            padding: 14px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #0f172a;
+            color: #dbeafe;
+        }
+        .clock span {
+            color: #93c5fd;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .clock strong {
+            font-size: 24px;
+            line-height: 1.2;
+            word-break: break-all;
+        }
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .result-card {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-soft);
+            padding: 13px;
+        }
+        .result-card.wide { grid-column: 1 / -1; }
+        .result-card span {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 900;
+        }
+        .result-card strong {
+            display: block;
+            min-height: 25px;
+            margin-top: 6px;
+            font-size: 17px;
+            line-height: 1.35;
+            word-break: break-all;
+        }
+        .copy-mini {
+            min-width: 46px;
+            height: 26px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: #fff;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 900;
+            cursor: pointer;
+        }
+        .copy-mini:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .status {
+            margin-bottom: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            background: #ecfdf5;
+            color: #065f46;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.45;
+        }
+        .status.is-error {
+            background: #fff1f2;
+            color: #9f1239;
+        }
+        .quick-list {
+            display: grid;
+            gap: 8px;
+        }
+        .quick-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #fff;
+            color: #334155;
+            font-size: 13px;
+        }
+        .quick-item strong {
+            color: #111827;
+            word-break: break-all;
+        }
+        .ad-space { margin-top: 16px; text-align: center; }
+        .seo-section {
+            margin-top: 16px;
+            padding: 22px;
+            line-height: 1.75;
+        }
+        .seo-section h2 { margin: 0 0 12px; font-size: 20px; }
+        .seo-section h3 { margin: 22px 0 8px; font-size: 16px; }
+        .seo-section p, .seo-section li {
+            color: #475569;
+            font-size: 14px;
+        }
+        .seo-section ul { margin: 8px 0 0; padding-left: 20px; }
+        @media (max-width: 920px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .app {
+                width: min(100% - 20px, 1180px);
+                padding-top: 18px;
+            }
+            .result-grid, .action-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <main class="app">
+        <header class="topbar">
+            <div class="brand-mark">T</div>
+            <div>
+                <h1>Unix timestamp 변환기</h1>
+                <p class="subtitle">초/밀리초 timestamp와 UTC, KST, 로컬 시간을 빠르게 변환합니다.</p>
+            </div>
+        </header>
+
+        <section class="layout">
+            <aside>
+                <section class="panel">
+                    <div class="panel-head">
+                        <h2 class="panel-title">변환 입력</h2>
+                        <span class="subtitle">브라우저 내부 계산</span>
+                    </div>
+                    <div class="panel-body controls">
+                        <div class="clock">
+                            <span>현재 Unix timestamp</span>
+                            <strong id="liveTimestamp">-</strong>
+                            <span id="liveDate">-</span>
+                        </div>
+                        <div class="control-group">
+                            <label class="control-label" for="timestampInput">Unix timestamp 입력</label>
+                            <input id="timestampInput" inputmode="numeric" placeholder="예: 1893456000 또는 1893456000000">
+                        </div>
+                        <div class="action-row">
+                            <button class="action-btn" id="timestampBtn" type="button">날짜로 변환</button>
+                            <button class="action-btn secondary" id="nowBtn" type="button">현재 시간 넣기</button>
+                        </div>
+                        <div class="control-group">
+                            <label class="control-label" for="dateInput">날짜/시간 입력</label>
+                            <input id="dateInput" type="datetime-local">
+                        </div>
+                        <div class="action-row">
+                            <button class="action-btn" id="dateBtn" type="button">Timestamp 계산</button>
+                            <button class="action-btn secondary" id="clearBtn" type="button">초기화</button>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="ad-space" style="text-align: center;">
+                    <div style="background-color: #e8f8f5; padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #c8ede5;">
+                        <p style="margin: 0; font-size: 14px; color: #16a085; font-weight: bold;">
+                            ❤️ 이 무료 툴이 프로젝트에 도움이 되셨나요?
+                        </p>
+                        <p style="margin: 5px 0 0 0; font-size: 13px; color: #555;">
+                            아래 추천 상품을 한 번 둘러봐 주시는 것만으로도 사이트 유지에 아주 큰 힘이 됩니다!
+                        </p>
+                    </div>
+                    <script src="https://ads-partners.coupang.com/g.js"></script>
+                    <script>
+                        new PartnersCoupang.G({"id":995346,"template":"carousel","trackingCode":"AF0745310","width":"100%","height":"140","tsource":""});
+                    </script>
+                    <p style="font-size: 12px; color: #b2bec3; margin-top: 10px; text-align: center;">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+                </div>
+            </aside>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2 class="panel-title">변환 결과</h2>
+                    <span class="subtitle" id="resultLabel">현재 시간 기준</span>
+                </div>
+                <div class="panel-body">
+                    <div class="status" id="status">timestamp를 입력하거나 날짜를 선택해 변환하세요.</div>
+                    <div class="result-grid">
+                        <div class="result-card">
+                            <span>Unix seconds <button class="copy-mini" data-copy="seconds">복사</button></span>
+                            <strong id="secondsOut">-</strong>
+                        </div>
+                        <div class="result-card">
+                            <span>Unix milliseconds <button class="copy-mini" data-copy="milliseconds">복사</button></span>
+                            <strong id="millisecondsOut">-</strong>
+                        </div>
+                        <div class="result-card wide">
+                            <span>로컬 시간 <button class="copy-mini" data-copy="local">복사</button></span>
+                            <strong id="localOut">-</strong>
+                        </div>
+                        <div class="result-card wide">
+                            <span>한국 시간 KST <button class="copy-mini" data-copy="kst">복사</button></span>
+                            <strong id="kstOut">-</strong>
+                        </div>
+                        <div class="result-card wide">
+                            <span>UTC / ISO <button class="copy-mini" data-copy="utc">복사</button></span>
+                            <strong id="utcOut">-</strong>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </section>
+
+        <section class="panel" style="margin-top:16px;">
+            <div class="panel-head">
+                <h2 class="panel-title">자주 쓰는 기준 시간</h2>
+                <span class="subtitle">빠른 복사</span>
+            </div>
+            <div class="panel-body quick-list" id="quickList"></div>
+        </section>
+
+        <section class="seo-section">
+            <h2>Unix timestamp 변환이 필요할 때</h2>
+            <p>API 로그, 데이터베이스 저장값, JWT exp 값, 예약 작업 시간, 서버 이벤트 시간은 사람이 읽기 쉬운 날짜 대신 Unix timestamp로 저장되는 경우가 많습니다. 이 도구는 초 단위와 밀리초 단위를 자동으로 판별하고, UTC와 한국 시간(KST)을 함께 보여주기 때문에 운영 로그를 확인하거나 버그 리포트를 정리할 때 시간을 빠르게 맞출 수 있습니다.</p>
+
+            <h3>초 timestamp와 밀리초 timestamp</h3>
+            <p>Unix timestamp는 1970년 1월 1일 00:00:00 UTC부터 지난 시간을 숫자로 표현합니다. 백엔드 API나 JWT에서는 초 단위 값이 자주 쓰이고, JavaScript의 <code>Date.now()</code>는 밀리초 단위 값을 반환합니다. 숫자 길이가 달라 혼동하기 쉬우므로 두 단위를 함께 확인하는 것이 좋습니다.</p>
+
+            <h3>활용 예시</h3>
+            <ul>
+                <li>서버 로그의 timestamp를 실제 발생 시간으로 변환</li>
+                <li>JWT exp, iat, nbf 값을 UTC/KST로 확인</li>
+                <li>예약 발송, 만료 시간, 캐시 TTL 기준 시간을 계산</li>
+                <li>프론트엔드와 백엔드 사이의 시간대 차이를 점검</li>
+            </ul>
+        </section>
+    </main>
+
+    <script>
+        const timestampInput = document.getElementById('timestampInput');
+        const dateInput = document.getElementById('dateInput');
+        const statusEl = document.getElementById('status');
+        const resultLabel = document.getElementById('resultLabel');
+        const outputs = {
+            seconds: document.getElementById('secondsOut'),
+            milliseconds: document.getElementById('millisecondsOut'),
+            local: document.getElementById('localOut'),
+            kst: document.getElementById('kstOut'),
+            utc: document.getElementById('utcOut')
+        };
+        const values = {};
+
+        function pad(value) {
+            return String(value).padStart(2, '0');
+        }
+
+        function toLocalInputValue(date) {
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        }
+
+        function formatInZone(date, timeZone) {
+            return new Intl.DateTimeFormat('ko-KR', {
+                timeZone,
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false,
+                timeZoneName: 'short'
+            }).format(date);
+        }
+
+        function setStatus(message, isError = false) {
+            statusEl.textContent = message;
+            statusEl.classList.toggle('is-error', isError);
+        }
+
+        function render(date, label) {
+            const ms = date.getTime();
+            if (!Number.isFinite(ms)) {
+                setStatus('올바른 날짜 또는 timestamp를 입력해 주세요.', true);
+                return;
+            }
+            values.seconds = Math.floor(ms / 1000).toString();
+            values.milliseconds = ms.toString();
+            values.local = formatInZone(date, Intl.DateTimeFormat().resolvedOptions().timeZone);
+            values.kst = formatInZone(date, 'Asia/Seoul');
+            values.utc = date.toISOString();
+
+            outputs.seconds.textContent = values.seconds;
+            outputs.milliseconds.textContent = values.milliseconds;
+            outputs.local.textContent = values.local;
+            outputs.kst.textContent = values.kst;
+            outputs.utc.textContent = values.utc;
+            resultLabel.textContent = label;
+            setStatus('변환이 완료되었습니다.');
+        }
+
+        function parseTimestamp(raw) {
+            const normalized = raw.trim().replace(/,/g, '');
+            if (!normalized || !/^-?\d+(\.\d+)?$/.test(normalized)) return null;
+            const number = Number(normalized);
+            if (!Number.isFinite(number)) return null;
+            const abs = Math.abs(number);
+            const milliseconds = abs < 100000000000 ? number * 1000 : number;
+            return new Date(milliseconds);
+        }
+
+        function convertTimestamp() {
+            const date = parseTimestamp(timestampInput.value);
+            if (!date) {
+                setStatus('숫자 timestamp를 입력해 주세요. 초와 밀리초를 모두 지원합니다.', true);
+                return;
+            }
+            dateInput.value = toLocalInputValue(date);
+            render(date, 'timestamp 입력 기준');
+        }
+
+        function convertDate() {
+            if (!dateInput.value) {
+                setStatus('날짜와 시간을 선택해 주세요.', true);
+                return;
+            }
+            const date = new Date(dateInput.value);
+            timestampInput.value = Math.floor(date.getTime() / 1000).toString();
+            render(date, '날짜 입력 기준');
+        }
+
+        function fillNow() {
+            const now = new Date();
+            timestampInput.value = Math.floor(now.getTime() / 1000).toString();
+            dateInput.value = toLocalInputValue(now);
+            render(now, '현재 시간 기준');
+        }
+
+        function clearAll() {
+            timestampInput.value = '';
+            dateInput.value = '';
+            Object.values(outputs).forEach((el) => { el.textContent = '-'; });
+            Object.keys(values).forEach((key) => { delete values[key]; });
+            resultLabel.textContent = '대기 중';
+            setStatus('timestamp를 입력하거나 날짜를 선택해 변환하세요.');
+        }
+
+        async function copyValue(key) {
+            const value = values[key];
+            if (!value) {
+                setStatus('복사할 변환 결과가 없습니다.', true);
+                return;
+            }
+            await navigator.clipboard.writeText(value);
+            setStatus('복사되었습니다.');
+        }
+
+        function updateLiveClock() {
+            const now = new Date();
+            document.getElementById('liveTimestamp').textContent = Math.floor(now.getTime() / 1000).toString();
+            document.getElementById('liveDate').textContent = formatInZone(now, 'Asia/Seoul');
+        }
+
+        function renderQuickList() {
+            const items = [
+                ['현재 시간', new Date()],
+                ['오늘 00:00 KST', new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }) + 'T00:00:00+09:00')],
+                ['내일 00:00 KST', new Date(new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }) + 'T00:00:00+09:00').getTime() + 86400000)],
+                ['Unix epoch', new Date(0)]
+            ];
+            document.getElementById('quickList').innerHTML = items.map(([label, date]) => {
+                const seconds = Math.floor(date.getTime() / 1000);
+                return `<div class="quick-item"><span>${label}</span><strong>${seconds}</strong><button class="copy-mini" data-quick="${seconds}">복사</button></div>`;
+            }).join('');
+        }
+
+        document.getElementById('timestampBtn').addEventListener('click', convertTimestamp);
+        document.getElementById('dateBtn').addEventListener('click', convertDate);
+        document.getElementById('nowBtn').addEventListener('click', fillNow);
+        document.getElementById('clearBtn').addEventListener('click', clearAll);
+        timestampInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') convertTimestamp();
+        });
+        dateInput.addEventListener('change', convertDate);
+        document.querySelectorAll('[data-copy]').forEach((button) => {
+            button.addEventListener('click', () => copyValue(button.dataset.copy));
+        });
+        document.getElementById('quickList').addEventListener('click', async (event) => {
+            const button = event.target.closest('[data-quick]');
+            if (!button) return;
+            await navigator.clipboard.writeText(button.dataset.quick);
+            setStatus('기준 시간이 복사되었습니다.');
+        });
+
+        updateLiveClock();
+        renderQuickList();
+        fillNow();
+        setInterval(updateLiveClock, 1000);
+    </script>
+</body>
+</html>
