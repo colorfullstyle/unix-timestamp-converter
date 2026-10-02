@@ -369,6 +369,7 @@
 
     </style>
     <meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="/quality.css">
 </head>
 <body>
     <main class="app">
@@ -395,7 +396,7 @@
                         </div>
                         <div class="control-group">
                             <label class="control-label" for="timestampInput">Unix timestamp 입력</label>
-                            <input id="timestampInput" inputmode="numeric" placeholder="예: 1893456000 또는 1893456000000">
+                            <label for="timestamp-unit">입력 단위</label><select id="timestamp-unit"><option value="auto">자동 추정 (큰 값은 밀리초)</option><option value="seconds">초 (s)</option><option value="milliseconds">밀리초 (ms)</option></select><input id="timestampInput" inputmode="numeric" placeholder="예: 1893456000 또는 1893456000000">
                         </div>
                         <div class="action-row">
                             <button class="action-btn" id="timestampBtn" type="button">날짜로 변환</button>
@@ -423,7 +424,7 @@
                     </div>
                     <script src="https://ads-partners.coupang.com/g.js"></script>
                     <script>
-                        new PartnersCoupang.G({"id":995346,"template":"carousel","trackingCode":"AF0745310","width":"100%","height":"140","tsource":""});
+                        window.PartnersCoupang && new PartnersCoupang.G({"id":995346,"template":"carousel","trackingCode":"AF0745310","width":"100%","height":"140","tsource":""});
                     </script>
                     <p style="font-size: 12px; color: #b2bec3; margin-top: 10px; text-align: center;">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
                 </div>
@@ -485,204 +486,9 @@
                 <li>프론트엔드와 백엔드 사이의 시간대 차이를 점검</li>
             </ul>
         </section>
-    </main>
+    <section class="quality-panel"><h2>시간대가 있는 ISO 날짜·일괄 timestamp 변환</h2><label for="iso-input">ISO 8601 날짜</label><input id="iso-input" placeholder="2030-01-01T09:00:00+09:00"><button id="iso-convert" type="button">ISO 날짜 변환</button><label for="batch-times">일괄 timestamp (한 줄에 한 값, 최대 100개)</label><textarea id="batch-times" placeholder="0&#10;1893456000&#10;-1"></textarea><button id="batch-convert" type="button">선택한 단위로 일괄 변환</button><button id="batch-download" type="button">결과 TSV 다운로드</button><pre id="batch-result" aria-live="polite">위 입력 단위 선택이 일괄 변환에도 적용됩니다.</pre><h2>초·밀리초·시간대를 분리해서 확인하세요</h2><h3>1970년 가까운 날짜는 자동 추정에 주의</h3><p>숫자 1000은 1000초일 수도, 1000밀리초일 수도 있습니다. 자동 추정은 절댓값 100,000,000,000 미만을 초로 취급하므로 원본 시스템 단위를 알고 있다면 직접 지정하세요. 값의 자릿수만으로 단위를 확정할 수 없습니다.</p><h3>같은 순간을 서로 다르게 쓰기</h3><p>2030-01-01T00:00:00Z와 2030-01-01T09:00:00+09:00은 같은 순간입니다. ISO 입력에는 Z 또는 UTC 오프셋을 요구합니다. 기존 날짜 선택기는 현재 브라우저의 로컬 시간으로 해석하므로 서버 로그와 비교할 때 혼동하지 마세요.</p><h3>일괄 로그 정리</h3><p>최대 100개의 시간을 줄마다 넣으면 잘못된 줄은 오류로 남기고 나머지를 변환합니다. TSV는 입력값·초·밀리초·UTC를 탭으로 구분합니다. 결과의 Unix 초는 밀리초를 내림한 정수이므로 소수 초 정보는 밀리초 열에서 확인하세요. 일괄 입력과 결과는 저장하거나 전송하지 않습니다.</p></section></main>
 
-    <script>
-        const timestampInput = document.getElementById('timestampInput');
-        const dateInput = document.getElementById('dateInput');
-        const statusEl = document.getElementById('status');
-        const resultLabel = document.getElementById('resultLabel');
-        const outputs = {
-            seconds: document.getElementById('secondsOut'),
-            milliseconds: document.getElementById('millisecondsOut'),
-            local: document.getElementById('localOut'),
-            kst: document.getElementById('kstOut'),
-            utc: document.getElementById('utcOut')
-        };
-        const values = {};
-
-        function pad(value) {
-            return String(value).padStart(2, '0');
-        }
-
-        function toLocalInputValue(date) {
-            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-        }
-
-        function formatInZone(date, timeZone) {
-            return new Intl.DateTimeFormat('ko-KR', {
-                timeZone,
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: false,
-                timeZoneName: 'short'
-            }).format(date);
-        }
-
-        function setStatus(message, isError = false) {
-            statusEl.textContent = message;
-            statusEl.classList.toggle('is-error', isError);
-        }
-
-        function render(date, label) {
-            const ms = date.getTime();
-            if (!Number.isFinite(ms)) {
-                setStatus('올바른 날짜 또는 timestamp를 입력해 주세요.', true);
-                return;
-            }
-            values.seconds = Math.floor(ms / 1000).toString();
-            values.milliseconds = ms.toString();
-            values.local = formatInZone(date, Intl.DateTimeFormat().resolvedOptions().timeZone);
-            values.kst = formatInZone(date, 'Asia/Seoul');
-            values.utc = date.toISOString();
-
-            outputs.seconds.textContent = values.seconds;
-            outputs.milliseconds.textContent = values.milliseconds;
-            outputs.local.textContent = values.local;
-            outputs.kst.textContent = values.kst;
-            outputs.utc.textContent = values.utc;
-            resultLabel.textContent = label;
-            setStatus('변환이 완료되었습니다.');
-        }
-
-        function parseTimestamp(raw) {
-            const normalized = raw.trim().replace(/,/g, '');
-            if (!normalized || !/^-?\d+(\.\d+)?$/.test(normalized)) return null;
-            const number = Number(normalized);
-            if (!Number.isFinite(number)) return null;
-            const abs = Math.abs(number);
-            const milliseconds = abs < 100000000000 ? number * 1000 : number;
-            return new Date(milliseconds);
-        }
-
-        function convertTimestamp() {
-            const date = parseTimestamp(timestampInput.value);
-            if (!date) {
-                setStatus('숫자 timestamp를 입력해 주세요. 초와 밀리초를 모두 지원합니다.', true);
-                return;
-            }
-            dateInput.value = toLocalInputValue(date);
-            render(date, 'timestamp 입력 기준');
-        }
-
-        function convertDate() {
-            if (!dateInput.value) {
-                setStatus('날짜와 시간을 선택해 주세요.', true);
-                return;
-            }
-            const date = new Date(dateInput.value);
-            timestampInput.value = Math.floor(date.getTime() / 1000).toString();
-            render(date, '날짜 입력 기준');
-        }
-
-        function fillNow() {
-            const now = new Date();
-            timestampInput.value = Math.floor(now.getTime() / 1000).toString();
-            dateInput.value = toLocalInputValue(now);
-            render(now, '현재 시간 기준');
-        }
-
-        function clearAll() {
-            timestampInput.value = '';
-            dateInput.value = '';
-            Object.values(outputs).forEach((el) => { el.textContent = '-'; });
-            Object.keys(values).forEach((key) => { delete values[key]; });
-            resultLabel.textContent = '대기 중';
-            setStatus('timestamp를 입력하거나 날짜를 선택해 변환하세요.');
-        }
-
-        async function copyValue(key) {
-            const value = values[key];
-            if (!value) {
-                setStatus('복사할 변환 결과가 없습니다.', true);
-                return;
-            }
-            await navigator.clipboard.writeText(value);
-            setStatus('복사되었습니다.');
-        }
-
-        function updateLiveClock() {
-            const now = new Date();
-            document.getElementById('liveTimestamp').textContent = Math.floor(now.getTime() / 1000).toString();
-            document.getElementById('liveDate').textContent = formatInZone(now, 'Asia/Seoul');
-        }
-
-        function renderQuickList() {
-            const items = [
-                ['현재 시간', new Date()],
-                ['오늘 00:00 KST', new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }) + 'T00:00:00+09:00')],
-                ['내일 00:00 KST', new Date(new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }) + 'T00:00:00+09:00').getTime() + 86400000)],
-                ['Unix epoch', new Date(0)]
-            ];
-            document.getElementById('quickList').innerHTML = items.map(([label, date]) => {
-                const seconds = Math.floor(date.getTime() / 1000);
-                return `<div class="quick-item"><span>${label}</span><strong>${seconds}</strong><button class="copy-mini" data-quick="${seconds}">복사</button></div>`;
-            }).join('');
-        }
-
-        document.getElementById('timestampBtn').addEventListener('click', convertTimestamp);
-        document.getElementById('dateBtn').addEventListener('click', convertDate);
-        document.getElementById('nowBtn').addEventListener('click', fillNow);
-        document.getElementById('clearBtn').addEventListener('click', clearAll);
-        timestampInput.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter') convertTimestamp();
-        });
-        dateInput.addEventListener('change', convertDate);
-        document.querySelectorAll('[data-copy]').forEach((button) => {
-            button.addEventListener('click', () => copyValue(button.dataset.copy));
-        });
-        document.getElementById('quickList').addEventListener('click', async (event) => {
-            const button = event.target.closest('[data-quick]');
-            if (!button) return;
-            await navigator.clipboard.writeText(button.dataset.quick);
-            setStatus('기준 시간이 복사되었습니다.');
-        });
-
-        updateLiveClock();
-        renderQuickList();
-        fillNow();
-        setInterval(updateLiveClock, 1000);
-    </script>
-
-    <!-- Adsense review content start -->
-    <section class="dt-review-section" id="site-info" aria-labelledby="site-info-title">
-        <h2 id="site-info-title">Unix timestamp 변환기 사이트 소개</h2>
-        <p>Unix timestamp와 사람이 읽기 쉬운 날짜 시간을 서로 변환해 로그 분석과 API 디버깅을 돕는 무료 도구입니다. 이 페이지는 별도의 설치나 회원가입 없이 필요한 작업을 빠르게 처리하도록 만든 DevTool Hub 계열의 무료 유틸리티입니다. 개발자, 블로거, 서버 운영자, 1인 창업자가 반복적으로 확인하는 작업을 한 화면에서 끝낼 수 있도록 구성했습니다.</p>
-        <p>검색으로 방문한 사용자가 바로 기능을 이해하고 사용할 수 있도록 입력 영역, 실행 버튼, 결과 확인 영역을 분리했습니다. 결과는 가능한 한 복사, 다운로드, 재사용하기 쉬운 형태로 제공하며, 초보자도 헷갈리지 않도록 기능 설명과 사용 예시를 함께 제공합니다.</p>
-        <div class="dt-review-grid">
-            <div class="dt-review-card">
-                <h3>주요 기능</h3>
-                <ul>
-                    <li>초/밀리초 timestamp 변환</li>
-                    <li>현재 시간 기준 timestamp 확인</li>
-                    <li>로컬 시간과 UTC 시간 비교</li>
-                    <li>로그와 API 시간값 디버깅</li>
-                </ul>
-            </div>
-            <div class="dt-review-card">
-                <h3>이런 분께 유용합니다</h3>
-                <ul>
-                    <li>블로그나 웹사이트를 운영하며 검색 노출과 페이지 품질을 점검하는 분</li>
-                    <li>프론트엔드, 백엔드, 서버 설정 작업을 자주 처리하는 개발자</li>
-                    <li>설치형 프로그램보다 브라우저에서 바로 쓰는 간단한 도구를 선호하는 사용자</li>
-                    <li>반복 작업을 줄이고 결과를 빠르게 복사하거나 다운로드하고 싶은 사용자</li>
-                </ul>
-            </div>
-        </div>
-        <h3>개인정보처리방침 요약</h3>
-        <p>Unix timestamp 변환기는 기본적으로 회원가입, 로그인, 결제 정보를 요구하지 않습니다. 사용자가 입력한 텍스트나 선택한 파일은 기능 실행을 위해 브라우저에서 처리되며, 별도로 명시하지 않는 한 서버에 저장하지 않습니다. 이미지나 코드처럼 민감할 수 있는 자료를 다룰 때도 가능한 한 로컬 브라우저 안에서 처리하도록 설계했습니다.</p>
-        <p>사이트 품질 개선과 광고 운영을 위해 Google AdSense, Cloudflare, 브라우저 기본 로그와 같은 외부 서비스가 쿠키 또는 익명화된 접속 정보를 사용할 수 있습니다. 이러한 정보는 개인을 직접 식별하기 위한 목적이 아니라 광고 노출, 보안, 트래픽 통계, 서비스 안정성 확인을 위해 사용됩니다.</p>
-        <h3>기능 사용 안내</h3>
-        <p>상단의 입력 영역에 필요한 값을 넣고 실행 버튼을 누르면 결과가 생성됩니다. 결과가 마음에 들지 않으면 입력값을 수정해 다시 실행할 수 있으며, 복사 버튼이나 다운로드 버튼이 제공되는 경우 결과를 바로 저장할 수 있습니다. 중요한 운영 환경에 적용하기 전에는 생성된 결과를 한 번 더 검토하는 것을 권장합니다.</p>
-        <h3>SEO와 검색 노출을 위한 정보</h3>
-        <p>이 페이지는 Unix timestamp 변환, 타임스탬프 변환기, epoch time, 날짜 변환, 로그 시간 변환 같은 검색어로 도구를 찾는 사용자를 위해 제작되었습니다. 기능 설명, 사용 목적, 개인정보 처리 방식, 자주 쓰는 상황을 본문에 포함해 검색엔진이 페이지의 주제를 이해할 수 있도록 구성했습니다.</p>
-        <div class="dt-review-note">본 도구는 무료로 제공되며, 광고와 제휴 링크 수익은 서비스 유지와 신규 도구 제작에 사용됩니다.</div>
-    </section>
-    <!-- Adsense review content end -->
+    <script src="/time-converter.js" defer></script>
 
 </body>
 </html>
